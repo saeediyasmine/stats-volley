@@ -1,6 +1,6 @@
 // Service worker : met l'appli en cache pour qu'elle s'ouvre sans réseau.
 // Quand tu modifies l'appli, change le numéro de version ci-dessous.
-const CACHE = "stats-volley-v6";
+const CACHE = "stats-volley-v7";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 // Installation : on télécharge tous les fichiers dans le cache.
