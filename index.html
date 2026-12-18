@@ -93,6 +93,7 @@ R:{l:"Réception",r:[["3","Parfaite","","ok"],["2","Bonne","","ok"],["1","Mauvai
 A:{l:"Attaque",r:[["pt","Point","us","ok"],["ok","Jouée","","ne"],["bl","Bloquée","them","ko"],["f","Faute","them","ko"]]},
 B:{l:"Block",r:[["pt","Point","us","ok"],["t","Touche","","ne"],["f","Faute","them","ko"]]},
 D:{l:"Défense",r:[["ok","Réussie","","ok"],["ko","Ratée","","ko"]]},
+L:{l:"Relance (renvoi sans attaque)",r:[["b","Bonne","","ok"],["j","Jouée","","ne"],["m","Mauvaise","","ne"],["f","Faute","them","ko"]]},
 F:{l:"Faute de jeu (double, porté, filet…)",r:[["f","Faute","them","ko"]]}};
 let cf="",st=load(),tab=st.cur?"saisie":"matchs";
 const PAL=[["ocean","Bleu","#3f6fd1"],["violet","Indigo","#6b5fd0"],["emeraude","Vert","#2f8f6b"],["mandarine","Orange","#c8702a"],["rose","Rose","#c04a7d"],["ardoise","Ardoise","#5f6b7e"]];
@@ -122,10 +123,10 @@ function addp(){st.players.push({id:st.nid++,n:"Joueur "+(st.players.length+1)})
 function del(id){ask("d"+id,()=>{st.players=st.players.filter(p=>p.id!==id);if(st.sel===id)st.sel=null;save();render()})}
 const pct=(a,b)=>b?Math.round(a/b*100)+" %":"–";
 function pl(id){const L=st.log.filter(e=>id===null||(id==="none"?e.p===null:e.p===id)),c=(g,r)=>L.filter(e=>e.g===g&&(r===undefined||e.r===r)).length;
-const x={s:c("S"),ace:c("S","ace"),sf:c("S","f"),rn:c("R"),r3:c("R","3"),r2:c("R","2"),r0:c("R","0"),an:c("A"),ap:c("A","pt"),ab:c("A","bl"),af:c("A","f"),bp:c("B","pt"),bf:c("B","f"),dn:c("D"),dok:c("D","ok"),ff:c("F")};
+const x={s:c("S"),ace:c("S","ace"),sf:c("S","f"),rn:c("R"),r3:c("R","3"),r2:c("R","2"),r0:c("R","0"),an:c("A"),ap:c("A","pt"),ab:c("A","bl"),af:c("A","f"),bp:c("B","pt"),bf:c("B","f"),dn:c("D"),dok:c("D","ok"),ff:c("F"),rl:c("L"),rlb:c("L","b"),lf:c("L","f")};
 x.posN=x.rn?(x.r3+x.r2)/x.rn*100:null;x.pos=pct(x.r3+x.r2,x.rn);
 x.effN=x.an?(x.ap-x.ab-x.af)/x.an*100:null;x.eff=x.an?Math.round(x.effN)+" %":"–";
-x.fd=x.sf+x.af+x.bf+x.ff;x.fa=x.fd+x.r0;return x}
+x.fd=x.sf+x.af+x.bf+x.ff+x.lf;x.fa=x.fd+x.r0;return x}
 function kpi(){const R=st.log.filter(e=>e.w&&e.s==="them"),S=st.log.filter(e=>e.w&&e.s==="us");
 const so=R.filter(e=>e.w==="us").length,br=S.filter(e=>e.w==="us").length;
 return{soN:R.length,so:R.length?so/R.length*100:null,brN:S.length,br:S.length?br/S.length*100:null}}
@@ -143,12 +144,13 @@ if(T.an>=8&&T.ab/T.an>.2)o.push("Beaucoup d’attaques bloquées : lecture du bl
 if(k.soN>=8&&k.so<60)o.push("Side-out sous 60 % : priorité à la réception et à la relance.");
 if(k.brN>=8&&k.br<35)o.push("Peu de points au service : service plus agressif, block et défense.");
 if(T.fd>=5)o.push("Fautes directes nombreuses ("+T.fd+") : ce sont des points offerts, à travailler en priorité.");
+if(T.rl>=5&&T.rlb/T.rl<.5)o.push("Relances peu précises : travailler les renvois (ballon tendu, loin du bloc adverse).");
 return o.length?o:["Rien d’alarmant pour l’instant (ou pas encore assez de données)."]}
-function row(n,x){return`<tr><td>${n}</td><td>${x.s?x.ace+" / "+x.sf+" / "+x.s:"–"}</td><td>${x.rn?x.pos+" ("+x.rn+")":"–"}</td><td>${x.an?x.ap+"/"+x.an+" · "+x.eff:"–"}</td><td>${x.bp}</td><td>${x.dn?x.dok+"/"+x.dn:"–"}</td><td>${x.fa}</td></tr>`}
+function row(n,x){return`<tr><td>${n}</td><td>${x.s?x.ace+" / "+x.sf+" / "+x.s:"–"}</td><td>${x.rn?x.pos+" ("+x.rn+")":"–"}</td><td>${x.an?x.ap+"/"+x.an+" · "+x.eff:"–"}</td><td>${x.bp}</td><td>${x.dn?x.dok+"/"+x.dn:"–"}</td><td>${x.rl?x.rlb+"/"+x.rl:"–"}</td><td>${x.fa}</td></tr>`}
 function sumTxt(){const T=pl(null),k=kpi();let t="RÉSUMÉ DU MATCH\n"+matchLine();
 for(let s=1;s<=st.set;s++){const[a,b]=sc(s);t+="Set "+s+" : "+a+"-"+b+"\n"}
 t+="\nSide-out : "+(k.so===null?"-":Math.round(k.so)+" %")+"\nPoints au service : "+(k.br===null?"-":Math.round(k.br)+" %")+"\nRéception positive : "+T.pos+"\nEfficacité d’attaque : "+T.eff+"\nAces / fautes de service : "+T.ace+" / "+T.sf+"\nFautes directes : "+T.fd+"\n\nPAR JOUEUR·EUSE (att. pts/tentatives, récep. positive, fautes)\n";
-st.players.forEach(p=>{const x=pl(p.id);t+=p.n+" : att "+x.ap+"/"+x.an+" ("+x.eff+"), récep "+x.pos+", block "+x.bp+", fautes "+x.fa+"\n"});
+st.players.forEach(p=>{const x=pl(p.id);t+=p.n+" : att "+x.ap+"/"+x.an+" ("+x.eff+"), récep "+x.pos+", block "+x.bp+", relance "+x.rlb+"/"+x.rl+", fautes "+x.fa+"\n"});
 t+=journalTxt()+"\nÀ TRAVAILLER\n"+advice().map(a=>"- "+a).join("\n");return t}
 async function share(){const t=sumTxt();$("ta").value=t;
 try{if(navigator.share){await navigator.share({text:t});return}}catch(e){}
@@ -157,7 +159,7 @@ function vStats(){const T=pl(null),k=kpi();
 let h=vViz(T,k);
 h+=`<div class="card"><h3>Sets</h3>`+Array.from({length:st.set},(_,i)=>{const[a,b]=sc(i+1);return`Set ${i+1} : <b>${a} - ${b}</b>`}).join(" &nbsp;·&nbsp; ")+`</div>`;
 h+=`<div class="card"><h3>À travailler à l’entraînement</h3><ul>`+advice().map(a=>`<li>${a}</li>`).join("")+`</ul></div>`;
-h+=`<div class="card sw"><h3>Par joueur·euse</h3><table><tr><th>Joueur·euse</th><th>Service ace/faute/total</th><th>Réception +</th><th>Attaque pts/tent. · eff.</th><th>Block</th><th>Défense</th><th>Fautes</th></tr>`+st.players.map(p=>row(esc(p.n)+(p.r?" <small style=\"color:var(--mu)\">"+p.r+"</small>":""),pl(p.id))).join("")+(st.log.some(e=>e.p===null&&!["X","CH","TM"].includes(e.g))?row("Sans joueur·euse",pl("none")):"")+row("<b>Équipe</b>",T)+`</table></div>`;
+h+=`<div class="card sw"><h3>Par joueur·euse</h3><table><tr><th>Joueur·euse</th><th>Service ace/faute/total</th><th>Réception +</th><th>Attaque pts/tent. · eff.</th><th>Block</th><th>Défense</th><th>Relance</th><th>Fautes</th></tr>`+st.players.map(p=>row(esc(p.n)+(p.r?" <small style=\"color:var(--mu)\">"+p.r+"</small>":""),pl(p.id))).join("")+(st.log.some(e=>e.p===null&&!["X","CH","TM"].includes(e.g))?row("Sans joueur·euse",pl("none")):"")+row("<b>Équipe</b>",T)+`</table></div>`;
 h+=`<div class="row"><button class="b" style="flex:1" onclick="share()">Résumé du match (partager / copier)</button></div><textarea id="ta" readonly placeholder="Le résumé apparaîtra ici"></textarea>`;return h}
 function vReg(){const m=st.m||{},f=(k,l,t,ph)=>`<label>${l}<input${t?` type="${t}"`:""} value="${esc(m[k]||"")}"${ph?` placeholder="${ph}"`:""} oninput="sm('${k}',this.value)"></label>`;
 let h=st.cur?`<div class="card"><h3>Rencontre</h3><div class="fld">${f("us","Mon équipe","","Nous")}${f("opp","Adversaire","","Eux")}${f("date","Date","date")}${f("time","Heure","time")}${fc(m,"cu","Couleur de mon équipe")}${fc(m,"co","Couleur adverse")}</div></div><div class="card"><h3>Présent·es à ce match</h3><div class="chips">${st.players.map(p=>`<button class="chip${st.abs.includes(p.id)?"":" on"}" onclick="pres(${p.id})">${esc(p.n)}</button>`).join("")}</div><p class="mu">Les joueur·euses non présent·es n’apparaissent pas sur le banc.</p></div>`:"";
